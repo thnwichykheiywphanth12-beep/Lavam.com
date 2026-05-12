@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAVA SHOP - V.27 (Global Data)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #050505; color: white; -webkit-tap-highlight-color: transparent; }
+        .lava-card { background: #111; border: 1px solid #222; border-radius: 24px; transition: all 0.3s; }
+        .gradient-text { background: linear-gradient(180deg, #ff4500, #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hidden { display: none !important; }
+        .input-box { background: #000; border: 1px solid #333; border-radius: 15px; padding: 14px; width: 100%; color: #ff8c00; font-weight: bold; outline: none; text-align: center; }
+    </style>
+</head>
+<body class="min-h-screen p-4 pb-20">
+
+    <script>
+        // --- อัปเดต URL เรียบร้อยแล้ว ---
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyuT9LA6xdUOMM0-M_NMTajkvgPnS3Zs-cfxaXJ-ZAgrvRRM_nc9Yte7wDSP9fu9oRV/exec"; 
+        
+        const SECRET_ADMIN_ID = "Thanawit_x_Lava_88"; 
+        const TESTER_LOGIN_CODE = "DEV1234"; 
+
+        let GAMES = [
+            { id: 1, name: "ID BLOX FRUIT - LIMITED", price: 150, img: "🎮" },
+            { id: 2, name: "ID ROBLOX - สุ่มผล", price: 50, img: "💎" },
+            { id: 3, name: "ID FREE FIRE", price: 350, img: "🔫" }
+        ];
+
+        const getM = () => JSON.parse(localStorage.getItem('lava_members')) || {};
+        const saveM = (m) => localStorage.setItem('lava_members', JSON.stringify(m));
+    </script>
+
+    <div id="auth-section" class="max-w-md mx-auto mt-10 p-8 bg-zinc-900 rounded-[40px] border border-orange-600 shadow-2xl text-center">
+        <h2 id="auth-title" class="text-4xl font-black mb-8 gradient-text italic uppercase">Login</h2>
+        <input id="user-input" type="text" placeholder="ชื่อผู้ใช้งาน" class="input-box mb-3">
+        <input id="pass-input" type="password" placeholder="รหัสผ่าน" class="input-box mb-3">
+        <div id="register-only" class="hidden">
+            <input id="confirm-pass-input" type="password" placeholder="ยืนยันรหัสผ่าน" class="input-box mb-3">
+        </div>
+        <button onclick="handleAuth()" class="w-full bg-orange-600 py-4 rounded-2xl font-bold text-xl uppercase shadow-lg">Confirm</button>
+        <button onclick="switchAuthMode()" class="w-full text-xs text-gray-500 mt-4 underline italic">สมัครสมาชิก / เข้าสู่ระบบ</button>
+    </div>
+
+    <div id="shop-section" class="hidden">
+        <header class="max-w-4xl mx-auto py-6 flex justify-between items-start">
+            <div>
+                <h1 class="text-2xl font-black gradient-text italic">🔥 LAVA SHOP</h1>
+                <div class="flex items-center gap-2 mt-1">
+                    <p id="display-name" class="text-[10px] text-gray-400 font-bold uppercase italic"></p>
+                    <button id="admin-tag" class="hidden bg-red-600/20 text-red-500 px-2 rounded-full border border-red-500/50 text-[9px] animate-pulse">Owner Mode</button>
+                </div>
+            </div>
+            <button onclick="logout()" class="px-4 py-2 bg-red-600/20 text-red-500 border border-red-500/30 rounded-xl text-[10px] font-bold uppercase">Logout</button>
+        </header>
+
+        <div class="max-w-4xl mx-auto mb-6 flex gap-3 text-center">
+            <div class="bg-zinc-900 border border-orange-500/50 px-5 py-4 rounded-3xl flex-1 flex justify-between items-center shadow-inner">
+                <span class="text-sm text-gray-400 font-bold uppercase">เครดิต:</span>
+                <span class="text-orange-500 font-black text-2xl"><span id="userCredit">0</span> ฿</span>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto mb-8">
+            <button onclick="openTopup()" class="w-full bg-orange-600 py-5 rounded-[30px] font-black italic uppercase shadow-xl text-xl hover:scale-[1.01] transition-transform">
+                แจ้งเติมเงิน (ส่งสลิป) 📸
+            </button>
+        </div>
+        <main id="game-list" class="max-w-4xl mx-auto grid grid-cols-2 gap-4"></main>
+    </div>
+
+    <div id="mainModal" class="fixed inset-0 bg-black/95 hidden items-center justify-center p-4 z-[5000] backdrop-blur-md">
+        <div class="bg-zinc-900 w-full max-w-sm rounded-[40px] p-6 border border-orange-600 relative shadow-2xl">
+            <button onclick="closeModal()" class="absolute top-4 right-5 text-gray-500 text-2xl">✕</button>
+            <div id="modalContent" class="mt-4 overflow-y-auto max-h-[80vh]"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let isLoginMode = true;
+        let currentSlipBase64 = null;
+
+        function switchAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "Login" : "Register";
+            document.getElementById('register-only').classList.toggle('hidden', isLoginMode);
+        }
+
+        function handleAuth() {
+            const u = document.getElementById('user-input').value.trim();
+            const p = document.getElementById('pass-input').value.trim();
+            const cp = document.getElementById('confirm-pass-input').value.trim();
+            let m = getM();
+            if (u === TESTER_LOGIN_CODE) {
+                if (!m[SECRET_ADMIN_ID]) m[SECRET_ADMIN_ID] = { pass: "1234", credit: 0 };
+                saveM(m); login(SECRET_ADMIN_ID); return;
+            }
+            if (isLoginMode) {
+                if (m[u] && m[u].pass === p) { login(u); } 
+                else alert("❌ รหัสผิด!");
+            } else {
+                if (!u || !p || p !== cp) return alert("❌ ข้อมูลไม่ครบ!");
+                if (m[u]) return alert("❌ ชื่อนี้มีคนใช้แล้ว!");
+                m[u] = { pass: p, credit: 0 };
+                saveM(m); login(u);
+            }
+        }
+
+        function login(u) {
+            currentUser = u;
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('shop-section').classList.remove('hidden');
+            document.getElementById('display-name').innerText = `ID: ${u}`;
+            if (u === SECRET_ADMIN_ID) document.getElementById('admin-tag').classList.remove('hidden');
+            updateCreditUI(); renderGames();
+        }
+
+        function logout() { window.location.reload(); }
+        function updateCreditUI() { document.getElementById('userCredit').innerText = getM()[currentUser]?.credit || 0; }
+
+        function renderGames() {
+            document.getElementById('game-list').innerHTML = GAMES.map(g => `
+                <div class="lava-card p-4 text-center">
+                    <div class="text-3xl mb-2">${g.img}</div>
+                    <h3 class="text-[10px] font-bold text-gray-300 uppercase">${g.name}</h3>
+                    <p class="text-orange-500 font-black text-lg my-2">฿${g.price}</p>
+                    <div class="w-full bg-zinc-800 py-2 rounded-xl text-[9px] font-black uppercase text-gray-500">ซื้อสินค้า</div>
+                </div>`).join('');
+        }
+
+        function openModal(html) { document.getElementById('modalContent').innerHTML = html; document.getElementById('mainModal').classList.replace('hidden', 'flex'); }
+        function closeModal() { document.getElementById('mainModal').classList.replace('flex', 'hidden'); }
+
+        function openTopup() {
+            openModal(`
+                <h3 class="text-xl font-black mb-4 text-orange-500 uppercase italic text-center">เติมเงิน</h3>
+                <div class="bg-orange-600/10 border border-orange-500/50 p-5 rounded-3xl mb-4 text-center">
+                    <p class="text-[10px] text-gray-400 uppercase font-bold italic">ช่องทางชำระเงิน</p>
+                    <p class="text-3xl font-black text-white tracking-widest">083-916-0303</p>
+                    <p class="text-[12px] text-orange-500 font-bold uppercase italic">ธนวิชญ์ เขียสพันธ์</p>
+                </div>
+                <input id="bank-info" type="text" class="input-box mb-4 text-sm" placeholder="ธนาคารที่โอน">
+                <input type="file" id="slip-file" class="hidden" accept="image/*" onchange="previewSlip(event)">
+                <div onclick="document.getElementById('slip-file').click()" class="bg-black/50 p-8 rounded-3xl border-2 border-dashed border-zinc-700 mb-6 cursor-pointer text-center">
+                    <p class="text-[10px] text-gray-400 font-bold italic">📸 แนบรูปสลิป</p>
+                    <div id="slip-preview-area"></div>
+                </div>
+                <button id="btn-submit" onclick="submitToSheet()" class="w-full bg-orange-600 py-4 rounded-2xl font-bold uppercase italic">ส่งสลิปให้แอดมิน</button>
+            `);
+        }
+
+        function previewSlip(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = ev => { 
+                    currentSlipBase64 = ev.target.result; 
+                    document.getElementById('slip-preview-area').innerHTML = `<img src="${currentSlipBase64}" class="mt-4 max-h-48 mx-auto rounded-xl">`; 
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function submitToSheet() {
+            const bank = document.getElementById('bank-info').value.trim();
+            if(!bank || !currentSlipBase64) return alert("❌ กรุณากรอกธนาคารและแนบสลิป!");
+            
+            const btn = document.getElementById('btn-submit');
+            btn.innerText = "กำลังส่งข้อมูล...";
+            btn.disabled = true;
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ user: currentUser, bank: bank, slip: currentSlipBase64 })
+                });
+                alert("✅ ส่งสลิปเรียบร้อย! โปรดรอแอดมินตรวจสอบ");
+                closeModal();
+            } catch (e) {
+                alert("❌ เกิดข้อผิดพลาด!");
+                btn.innerText = "ส่งสลิปให้แอดมิน";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
